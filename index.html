@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>몽글케어 MVP</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/*
+VOICE: 다정하지만 신중한 보호자용 건강 앱 — 진단이 아닌 '관찰 보조'
+IDEA: 반려견 건강수첩이 들어있는 실제 스마트폰 앱
+PICTURE: 폰 프레임 안의 작동하는 앱 자체(촬영→AI 선별→병원→복약→혜택)
+COLOUR and TYPE: 살구빛 코랄 주색, 짙은 남색 잉크, 선명한 블루 강조 / Gowun Dodum 제목 + Noto Sans KR 본문
+LAYOUT: 상단 소제목, 중앙 폰, 좁은 화면에선 폰이 화면 전체
+*/
+:root{color-scheme:light dark;
+--bg:light-dark(#ffe9e2,#1b1416);--app:light-dark(#ffffff,#221c1f);--card:light-dark(#fff6f3,#2c2427);
+--ink:light-dark(#1f2540,#f6ecea);--mute:light-dark(#6b6f86,#b9aeb0);--line:light-dark(#f1dcd5,#3d3236);
+--coral:#ff7f6b;--coral2:light-dark(#ffd5cb,#5a3029);--blue:#3d5afe;--ok:#1f9d6b;--warn:#e9a100;--bad:#e5484d}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Gowun Dodum","Noto Sans KR",sans-serif;font-weight:400;line-height:1.15;margin:0;text-wrap:balance}
+.top{max-width:1000px;margin:0 auto;padding:28px 16px 12px;text-align:center}
+.top h1{font-size:clamp(26px,4vw,38px)}.top p{color:var(--mute);margin:6px auto 0;max-width:620px}
+.phone{width:400px;max-width:100%;height:820px;margin:16px auto 40px;background:var(--app);border-radius:44px;border:10px solid #1f2540;box-shadow:0 30px 60px -20px rgba(80,30,20,.35);display:flex;flex-direction:column;overflow:hidden;position:relative}
+@media(max-width:600px){.top{display:none}.phone{width:100%;height:100dvh;margin:0;border:0;border-radius:0;box-shadow:none}}
+.bar{display:flex;align-items:center;justify-content:space-between;padding:16px 18px 10px;border-bottom:1px solid var(--line)}
+.bar h2{font-size:22px}.pts{background:var(--coral2);border-radius:99px;padding:4px 12px;font-weight:700;font-size:13px;white-space:nowrap}
+main{flex:1;overflow-y:auto;padding:14px 16px 20px}
+nav{display:grid;grid-template-columns:repeat(5,1fr);border-top:1px solid var(--line);background:var(--app)}
+nav button{background:none;border:0;color:var(--mute);font:500 12px "Noto Sans KR";padding:8px 0 12px;min-height:56px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px}
+nav button svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8}
+nav button[aria-current=true]{color:var(--coral)}
+.card{background:var(--card);border-radius:18px;padding:14px;margin-bottom:12px}
+.row{display:flex;gap:10px;align-items:center}.sp{justify-content:space-between}.wrap{flex-wrap:wrap}
+.mute{color:var(--mute);font-size:13px}.big{font-size:28px;font-weight:700}
+.btn{border:0;border-radius:14px;padding:12px 14px;min-height:44px;font:700 15px "Noto Sans KR";background:var(--coral);color:#fff;cursor:pointer;width:100%}
+.btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}.btn.sm{width:auto;flex:none;white-space:nowrap;padding:8px 12px;min-height:38px;font-size:13px}
+.btn:focus-visible,nav button:focus-visible,.chip:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.chip{border:1.5px solid var(--line);background:var(--app);color:var(--ink);border-radius:99px;padding:6px 12px;font:500 13px "Noto Sans KR";cursor:pointer;min-height:36px}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--app);border-color:var(--ink)}
+.tag{display:inline-block;font-size:11px;font-weight:700;border-radius:6px;padding:2px 6px;background:var(--coral2)}
+.tag.ad{background:#3d5afe22;color:var(--blue)}
+.lvl{border-radius:16px;padding:14px;color:#fff}.lvl.ok{background:var(--ok)}.lvl.warn{background:var(--warn)}.lvl.bad{background:var(--bad)}
+.meter{height:10px;background:var(--line);border-radius:9px;overflow:hidden}.meter i{display:block;height:100%;background:var(--coral);border-radius:9px}
+canvas.ph{width:100%;aspect-ratio:1;border-radius:16px;background:var(--line);display:block}
+.thumbs{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:4px}.thumbs>div{flex:none;width:92px;scroll-snap-align:start;text-align:center;font-size:11px}
+.thumbs img{width:92px;height:92px;border-radius:12px;object-fit:cover;display:block}
+label.f{display:block;font-size:13px;color:var(--mute);margin:8px 0 2px}
+input,select{font:16px "Noto Sans KR";width:100%;padding:9px 10px;border-radius:10px;border:1.5px solid var(--line);background:var(--app);color:var(--ink)}
+input[type=checkbox]{width:22px;height:22px;accent-color:var(--coral)}
+.list>div{padding:10px 0;border-bottom:1px solid var(--line)}.list>div:last-child{border:0}
+.map{position:relative;border-radius:16px;overflow:hidden;height:220px;background:light-dark(#eef3ea,#232a24)}.map svg{position:absolute;inset:0;width:100%;height:100%}
+.pin{cursor:pointer}
+.tiers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.tier{border:2px solid var(--line);border-radius:14px;padding:10px 8px;cursor:pointer;background:var(--app);color:var(--ink);text-align:left;font:13px "Noto Sans KR"}
+.tier[aria-pressed=true]{border-color:var(--coral);background:var(--coral2)}
+.toast{position:absolute;left:50%;bottom:76px;transform:translate(-50%,20px);background:var(--ink);color:var(--app);padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;transition:.25s;pointer-events:none;white-space:nowrap}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+.sheet{position:absolute;inset:0;background:rgba(20,15,20,.45);display:none;align-items:flex-end}.sheet.on{display:flex}
+.sheet>div{background:var(--app);width:100%;border-radius:22px 22px 0 0;padding:18px;max-height:85%;overflow-y:auto}
+.disc{font-size:12px;color:var(--mute);border-left:3px solid var(--coral);padding-left:8px;margin:10px 0}
+.spark{width:100%;height:60px}
+.cam{position:absolute;inset:0;background:#000;display:none;flex-direction:column;z-index:5}.cam.on{display:flex}
+.cam video{flex:1;width:100%;object-fit:cover;min-height:0}
+.cam .guide{position:absolute;left:50%;top:42%;width:72%;aspect-ratio:1;transform:translate(-50%,-50%);border:3px dashed #fff;border-radius:50%;box-shadow:0 0 0 999px rgba(0,0,0,.35);pointer-events:none}
+.cam .hint{z-index:1;position:absolute;top:16px;left:0;right:0;text-align:center;color:#fff;font-size:14px;padding:0 20px}
+.cam .ctl{position:relative;z-index:1;display:flex;align-items:center;justify-content:space-around;padding:18px 0 28px;background:#000}
+.cam .shut{width:72px;height:72px;border-radius:50%;border:5px solid #fff;background:var(--coral);cursor:pointer}
+.cam .sm{background:none;border:0;color:#fff;font:500 14px 'Noto Sans KR';min-height:44px;min-width:64px;cursor:pointer}
+@media(prefers-reduced-motion:reduce){.toast{transition:none}}
+</style>
+</head>
+<body>
+<div class="top">
+  <h1>몽글케어 — 반려견 유선 건강관리 MVP</h1>
+  <p>유선 부위 촬영 → AI 변화 선별 → 병원 연결 → 치료 후 관리 → 기록 리워드까지, 발표 내용을 그대로 눌러볼 수 있는 데모입니다. AI 결과는 시연용 시뮬레이션이며 진단이 아닙니다.</p>
+</div>
+<div class="phone" id="phone">
+  <div class="bar"><h2 id="ttl">홈</h2><span class="pts" id="pts">0P</span></div>
+  <main id="main"></main>
+  <nav id="nav"></nav>
+  <div class="toast" id="toast"></div>
+  <div class="cam" id="cam"><video id="vid" playsinline autoplay muted></video><div class="guide"></div><div class="hint">배 부위(유선)를 원 안에 맞춰 주세요 · 밝은 곳, 30cm</div><div class="ctl"><button class="sm" data-act="camClose">닫기</button><button class="shut" data-act="shot" aria-label="촬영"></button><button class="sm" data-act="flip">전환</button></div></div>
+  <input type="file" accept="image/*" capture="environment" data-file id="capIn" hidden>
+  <div class="sheet" id="sheet"><div id="sheetIn"></div></div>
+</div>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const today=()=>new Date().toISOString().slice(0,10);
+const ICON={home:'<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',cam:'<rect x="3" y="7" width="18" height="13" rx="3"/><circle cx="12" cy="13.5" r="3.5"/><path d="M8 7l2-3h4l2 3"/>',hos:'<path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><path d="M12 6.5v6M9 9.5h6"/>',med:'<rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 8h8M8 12h8M8 16h5"/>',gift:'<rect x="3" y="9" width="18" height="12" rx="2"/><path d="M3 13h18M12 9v12M12 9C9 9 7 4 10 4s2 5 2 5 1-5 4-5 0 5-4 5"/>'};
+const TABS=[['home','홈'],['cam','AI 촬영'],['hos','병원'],['med','복약·기록'],['gift','혜택']];
+const PLANS={FREE:{n:'FREE',p:'무료',ai:3,cp:0},CARE:{n:'CARE',p:'월 4,900원',ai:15,cp:5},PLUS:{n:'CARE PLUS',p:'월 9,900원',ai:40,cp:10}};
+const HOS=[
+ {id:1,name:'서초 24시 종양센터 동물병원',dist:1.2,tags:['종양','외과','검진'],rate:4.8,open:true,ad:true,x:66,y:34,
+  rv:['유선 종괴 세포검사 결과를 자세히 설명해 주셨어요.','수술 후 재진 안내가 꼼꼼했어요.']},
+ {id:2,name:'반포 한결 동물의료센터',dist:2.0,tags:['외과','피부'],rate:4.6,open:true,ad:false,x:30,y:58,
+  rv:['대기 시간이 짧았어요.','피부 진료 경험이 많으신 듯해요.']},
+ {id:3,name:'방배 다정 동물병원',dist:0.7,tags:['검진','피부'],rate:4.4,open:false,ad:false,x:48,y:72,
+  rv:['정기검진 패키지 구성이 좋아요.']},
+ {id:4,name:'강남 온누리 2차 동물병원',dist:3.4,tags:['종양','외과'],rate:4.7,open:true,ad:false,x:82,y:66,
+  rv:['CT 촬영까지 당일에 가능했어요.','종양 전문 수의사 상담 받았습니다.']}];
+const SHOP=[{n:'소형견 전연령 사료 2kg',p:32000,c:'사료'},{n:'관절·피모 영양제 60정',p:29000,c:'영양제'},{n:'소프트 넥카라',p:15000,c:'용품'},{n:'동결건조 닭가슴살 간식 100g',p:9800,c:'간식'},{n:'초흡수 배변패드 100매',p:18900,c:'배변'},{n:'강아지 기저귀(암컷용) S 20매',p:12900,c:'배변'}];
+const DEF={pet:{name:'초코',breed:'말티즈',age:9,neut:false,birth:true},plan:'FREE',points:1250,aiUsed:0,
+ hist:[],meds:[],dose:{},weights:[{d:'2026-11-03',kg:4.1},{d:'2026-11-17',kg:4.0}],log:[],earn:{},filter:'종양',sel:null};
+let S;try{S=JSON.parse(localStorage.getItem('mvp_pet'))}catch(e){}
+if(!S||!S.pet)S=structuredClone(DEF);
+const save=()=>{try{localStorage.setItem('mvp_pet',JSON.stringify(S))}catch(e){}};
+let tab='home',cur=null;
+
+/* ---------- 샘플 이미지 & 분석 엔진(시연용) ---------- */
+function rng(seed){return()=>((seed=(seed*16807)%2147483647)/2147483647)}
+function makeSample(r,seed=7){
+ const c=document.createElement('canvas');c.width=c.height=320;const x=c.getContext('2d'),R=rng(seed);
+ const g=x.createLinearGradient(0,0,320,320);g.addColorStop(0,'#f3cdbd');g.addColorStop(1,'#e9bba8');x.fillStyle=g;x.fillRect(0,0,320,320);
+ x.strokeStyle='rgba(255,250,240,.55)';x.lineWidth=1.2;for(let i=0;i<900;i++){const a=R()*320,b=R()*320;x.beginPath();x.moveTo(a,b);x.lineTo(a+6+R()*8,b+3+R()*4);x.stroke()}
+ x.fillStyle='#e4ad9c';[[70,110],[250,110],[70,230],[250,230]].forEach(([a,b])=>{x.beginPath();x.arc(a,b,4,0,7);x.fill()});
+ if(r>0){const cx=175,cy=170,rg=x.createRadialGradient(cx-r*.2,cy-r*.25,r*.1,cx,cy,r);
+  rg.addColorStop(0,'rgba(214,92,92,.95)');rg.addColorStop(.7,'rgba(200,90,88,.75)');rg.addColorStop(1,'rgba(200,90,88,0)');
+  x.fillStyle='rgba(120,50,40,.18)';x.beginPath();x.ellipse(cx+4,cy+6,r*1.05,r*.95,0,0,7);x.fill();
+  x.fillStyle=rg;x.beginPath();x.ellipse(cx,cy,r*1.1,r,0,0,7);x.fill();
+  x.fillStyle='rgba(255,255,255,.35)';x.beginPath();x.ellipse(cx-r*.35,cy-r*.4,r*.25,r*.15,-.5,0,7);x.fill()}
+ return c}
+function analyze(src){
+ const N=160,c=document.createElement('canvas');c.width=c.height=N;const x=c.getContext('2d');
+ const s=Math.min(src.width,src.height);x.drawImage(src,(src.width-s)/2,(src.height-s)/2,s,s,0,0,N,N);
+ const d=x.getImageData(0,0,N,N).data,red=new Float32Array(N*N);
+ for(let i=0;i<N*N;i++){const r=d[i*4],g=d[i*4+1],b=d[i*4+2];red[i]=r-(g+b)/2-(r+g+b)/30}
+ const so=[...red].sort((a,b)=>a-b),med=so[N*N>>1],mad=[...red].map(v=>Math.abs(v-med)).sort((a,b)=>a-b)[N*N>>1];
+ const th=med+Math.max(22,4*mad);let n=0,sx=0,sy=0;const mask=new Uint8Array(N*N);
+ for(let i=0;i<N*N;i++)if(red[i]>th){mask[i]=1;n++;sx+=i%N;sy+=(i/N)|0}
+ // overlay
+ const o=document.createElement('canvas');o.width=o.height=320;const ox=o.getContext('2d');ox.drawImage(c,0,0,320,320);
+ ox.fillStyle='rgba(255,220,0,.55)';for(let i=0;i<N*N;i++)if(mask[i])ox.fillRect((i%N)*2,((i/N)|0)*2,2,2);
+ if(n>20){const r=Math.sqrt(n/Math.PI)*2+8;ox.strokeStyle='#3d5afe';ox.lineWidth=3;ox.setLineDash([6,5]);ox.beginPath();ox.arc(sx/n*2,sy/n*2,r,0,7);ox.stroke()}
+ return{area:+(n/(N*N)*100).toFixed(2),overlay:o}}
+function score(area){
+ const p=S.pet,last=S.hist[S.hist.length-1];let s=Math.min(60,area*18),why=[`이상 의심 영역 ${area}%`];
+ if(p.age>=7){s+=8;why.push('7세 이상(위험 연령대)')}
+ if(!p.neut){s+=10;why.push('중성화 미실시')}
+ let growth=null;if(last&&last.area>0){growth=Math.round((area-last.area)/last.area*100);if(growth>=20){s+=15;why.push(`직전 기록 대비 ${growth}% 증가`)}}
+ s=Math.round(Math.min(99,s));const lv=s>=60?'bad':s>=35?'warn':'ok';
+ return{s,lv,growth,why}}
+const LV={ok:['정상 범위로 보여요','미용할 때마다 촬영 기록을 이어가세요.'],warn:['관찰이 필요해요','다음 미용 직후, 같은 자세·조명으로 재촬영해 비교해 주세요.'],bad:['동물병원 방문을 권고해요','변화가 커지고 있어요. 수의사 진료(촉진·세포검사 등)를 받아보세요.']};
+const thumb=cv=>{const t=document.createElement('canvas');t.width=t.height=120;t.getContext('2d').drawImage(cv,0,0,120,120);return t.toDataURL('image/jpeg',.7)};
+if(!S.hist.length){[[18,"2026-10-06"],[24,"2026-11-03"]].forEach(([r,d])=>{const cv=makeSample(r,r);const a=analyze(cv);const sc=score(a.area);S.hist.push({d,area:a.area,s:sc.s,lv:sc.lv,img:thumb(cv)})});save()}
+
+/* ---------- 공통 ---------- */
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('on'),1800)}
+function earn(kind,amt,cap,label){const k=today()+kind;S.earn[k]=S.earn[k]||0;
+ if(S.earn[k]+amt>cap){toast(`오늘 ${label} 적립 한도(${cap}P)에 도달했어요`);return false}
+ S.earn[k]+=amt;S.points+=amt;S.log.unshift({d:today(),t:label,p:amt});save();toast(`+${amt}P · ${label}`);return true}
+function sheet(html){$('#sheetIn').innerHTML=html;$('#sheet').classList.add('on')}
+$('#sheet').addEventListener('click',e=>{if(e.target.id==='sheet'||e.target.dataset.close!==undefined)$('#sheet').classList.remove('on')});
+const plan=()=>PLANS[S.plan];
+function spark(){const h=S.hist;if(h.length<2)return'';const W=320,H=60,mx=Math.max(...h.map(v=>v.area))*1.2||1;
+ const pts=h.map((v,i)=>[10+i*(W-20)/(h.length-1),H-8-(v.area/mx)*(H-16)]);
+ return`<svg class="spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><polyline fill="none" stroke="#ff7f6b" stroke-width="3" points="${pts.map(p=>p.join(',')).join(' ')}"/>${pts.map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="4" fill="#ff7f6b"/>`).join('')}</svg>`}
+
+/* ---------- 화면 ---------- */
+const V={};
+V.home=()=>{const p=S.pet,l=S.hist[S.hist.length-1],L=LV[l.lv];
+ const nxt=new Date(l.d);nxt.setDate(nxt.getDate()+28);
+ return`<div class="card row sp"><div><h3 style="font-size:22px">${esc(p.name)}</h3><div class="mute">${esc(p.breed)} · ${p.age}세 · ${p.neut?'중성화 완료':'중성화 안 함'} · ${p.birth?'출산 경험 있음':'출산 경험 없음'}</div></div><button class="btn sm ghost" data-act="editPet">수정</button></div>
+ <div class="lvl ${l.lv}"><div class="mute" style="color:#fff;opacity:.85">최근 AI 선별 · ${l.d}</div><div style="font-size:20px;font-weight:700">${L[0]}</div><div style="font-size:14px">${L[1]}</div></div>
+ <div class="card" style="margin-top:12px"><div class="row sp"><b>유선 부위 변화 추이</b><span class="mute">이상 의심 영역 %</span></div>${spark()}
+ <div class="thumbs">${S.hist.map(h=>`<div><img src="${h.img}" alt="${h.d} 촬영"><div>${h.d.slice(5)}</div><div class="mute">${h.area}%</div></div>`).join('')}</div></div>
+ <div class="card row sp"><div><b>다음 촬영: 미용 직후</b><div class="mute">다음 미용 예상 ${nxt.toISOString().slice(0,10)} · 배 털 정리 후 촬영</div></div><button class="btn sm" data-go="cam">촬영</button></div>
+ <div class="card row sp"><div><b>오늘의 기록</b><div class="mute">복약·체중을 기록하고 포인트 받기</div></div><button class="btn sm ghost" data-go="med">기록</button></div>
+ <div class="disc">이 앱은 수의사의 진단을 대신하지 않는 건강관리 보조 서비스입니다.</div>`};
+V.cam=()=>{const left=plan().ai-S.aiUsed;
+ return`<div class="card"><b>유선 부위 촬영</b><div class="mute">배 부위가 잘 보이도록 <b>미용 직후</b>에 촬영해요. 배를 위로 눕히고, 밝은 곳에서 30cm 거리에서 찍어주세요.</div>
+ <canvas class="ph" id="cv" width="320" height="320" style="margin-top:10px"></canvas>
+ <div class="row wrap" style="margin-top:10px"><button class="btn sm" data-act="camOpen">카메라로 촬영</button><label class="btn sm ghost" style="text-align:center">갤러리에서 선택<input type="file" accept="image/*" data-file hidden></label>
+ <button class="btn sm ghost" data-act="sample" data-r="34">샘플: 오늘(커진 혹)</button><button class="btn sm ghost" data-act="sample" data-r="0">샘플: 정상</button></div>
+ <label class="row" style="margin-top:10px;font-size:14px"><input type="checkbox" id="groom" ${S.groomOk?'checked':''}> 미용 후 배 부위 털이 정리된 사진이에요</label></div>
+ <div class="row sp mute" style="margin:0 4px 8px"><span>이번 달 AI 분석 ${S.aiUsed}/${plan().ai}회 (${plan().n})</span><span>${left<=0?'한도 소진':''}</span></div>
+ <button class="btn" data-act="run" ${cur?'':'disabled style="opacity:.5"'}>AI 변화 분석</button><div id="res" style="margin-top:12px"></div>`};
+V.hos=()=>{const f=S.filter,list=HOS.filter(h=>!f||h.tags.includes(f)).sort((a,b)=>a.dist-b.dist);
+ return`<input placeholder="유선종양 / 외과 / 지역 검색" id="q" aria-label="병원 검색">
+ <div class="row wrap" style="margin:10px 0">${['종양','외과','피부','검진'].map(t=>`<button class="chip" aria-pressed="${f===t}" data-f="${t}">${t}</button>`).join('')}</div>
+ <div class="map"><svg viewBox="0 0 100 100" preserveAspectRatio="none"><path d="M0 46 C30 40 60 52 100 44 L100 52 C60 60 30 48 0 54z" fill="light-dark(#cfe3f2,#2a3a48)" style="fill:#bcd9ee88"/>
+ <path d="M0 20H100M0 82H100M22 0V100M58 0V100M88 0V100" stroke="#ffffff" stroke-width="2.2"/><circle cx="44" cy="40" r="2.4" fill="#3d5afe"/><circle cx="44" cy="40" r="6" fill="#3d5afe22"/>
+ ${list.map(h=>`<g class="pin" data-h="${h.id}"><circle cx="${h.x}" cy="${h.y}" r="${S.sel===h.id?5.5:4}" fill="${h.ad?'#3d5afe':'#ff7f6b'}" stroke="#fff" stroke-width="1.2"/></g>`).join('')}</svg></div>
+ <div class="mute" style="margin:6px 2px 8px">● 파란 점: 내 위치 · 파란 핀: 제휴(광고) · 코랄 핀: 일반</div>
+ <div class="list">${list.map(h=>`<div data-h="${h.id}" style="cursor:pointer"><div class="row sp"><b>${esc(h.name)}</b><span class="mute">${h.dist}km</span></div>
+ <div class="row wrap" style="gap:6px;margin-top:4px">${h.ad?'<span class="tag ad">광고·제휴</span>':''}${h.tags.map(t=>`<span class="tag">${t}</span>`).join('')}<span class="mute">★ ${h.rate} · 후기 ${h.rv.length} · ${h.open?'오늘 진료 가능':'오늘 휴진'}</span></div></div>`).join('')}</div>
+ <div class="disc">후기·평점은 방문 인증 이용자의 경험이며, 의료 수준이나 수술 성과를 인증하지 않습니다.</div>`};
+V.med=()=>{const m=S.meds,d=S.dose[today()]||{},w=S.weights;
+ return`<div class="card"><div class="row sp"><b>처방전 · 수술 기록</b><button class="btn sm" data-act="rx">처방전 등록</button></div>
+ ${m.length?`<div class="list" style="margin-top:6px">${m.map(x=>`<div><b>${esc(x.n)}</b> <span class="mute">${esc(x.dose)} · ${esc(x.when.join('·'))} · ${esc(x.days)}일</span><div class="mute">${esc(x.note)}</div></div>`).join('')}</div>`:'<div class="mute" style="margin-top:6px">등록된 처방이 없어요. 처방전 사진을 올리면 약 이름과 복용 시간을 정리해 드려요.</div>'}</div>
+ ${m.length?`<div class="card"><b>오늘 복약 체크</b> <span class="mute">기록 +10P (일 30P 한도)</span><div class="list">${m.flatMap((x,i)=>x.when.map(t=>{const k=i+'-'+t;return`<div class="row sp"><span>${t} · ${esc(x.n)}</span><input type="checkbox" data-dose="${k}" ${d[k]?'checked disabled':''} aria-label="${t} ${esc(x.n)} 복약 기록"></div>`})).join('')}</div></div>`:''}
+ <div class="card"><b>체중 기록</b> <span class="mute">+20P (일 1회)</span><div class="row" style="margin-top:8px"><input id="kg" type="number" step="0.1" placeholder="kg" inputmode="decimal"><button class="btn sm" data-act="kg">기록</button></div>
+ <div class="list" style="margin-top:6px">${w.slice().reverse().slice(0,4).map(x=>`<div class="row sp"><span class="mute">${x.d}</span><b>${x.kg} kg</b></div>`).join('')}</div></div>
+ <div class="disc">AI는 복용량을 임의로 바꾸지 않습니다. 처방·약물 정보는 수의사의 안내가 우선이며, 포인트는 '기록'에 대한 보상입니다.</div>`};
+V.gift=()=>{const cp=plan().cp;
+ return`<div class="card row sp"><div><div class="mute">보유 포인트</div><div class="big">${S.points.toLocaleString()}P</div></div><div class="mute" style="text-align:right">1P = 1원<br>결제액 최대 10% 사용</div></div>
+ <b>멤버십</b><div class="tiers" style="margin:8px 0 14px">${Object.entries(PLANS).map(([k,v])=>`<button class="tier" aria-pressed="${S.plan===k}" data-plan="${k}"><b>${v.n}</b><br>${v.p}<br><span class="mute">AI ${v.ai}회/월${v.cp?`<br>쿠폰 ${v.cp}%`:''}</span></button>`).join('')}</div>
+ <b>제휴 쇼핑</b><div class="list">${SHOP.map((s,i)=>{const pr=Math.round(s.p*(1-cp/100));return`<div class="row sp"><div><span class="tag">${s.c}</span> ${esc(s.n)}<div class="mute">${cp?`<s>${s.p.toLocaleString()}원</s> `:''}${pr.toLocaleString()}원</div></div><button class="btn sm" data-buy="${i}">구매</button></div>`}).join('')}</div>
+ <b style="display:block;margin-top:14px">적립 내역</b><div class="list">${S.log.slice(0,6).map(l=>`<div class="row sp"><span>${esc(l.t)} <span class="mute">${l.d}</span></span><b>${l.p>0?'+':''}${l.p}P</b></div>`).join('')||'<div class="mute">아직 적립 내역이 없어요.</div>'}</div>
+ <button class="btn ghost" style="margin-top:14px" data-act="reset">데모 초기화</button>`};
+
+function render(){$('#ttl').textContent=TABS.find(t=>t[0]===tab)[1];$('#pts').textContent=S.points.toLocaleString()+'P';
+ $('#nav').innerHTML=TABS.map(([k,n])=>`<button data-go="${k}" aria-current="${tab===k}"><svg viewBox="0 0 24 24">${ICON[k]}</svg>${n}</button>`).join('');
+ $('#main').innerHTML=V[tab]();$('#main').scrollTop=0;
+ if(tab==='cam'){const c=$('#cv'),x=c.getContext('2d');if(cur)x.drawImage(cur,0,0,320,320);else{x.fillStyle='#9a8f8f';x.font='16px Noto Sans KR';x.textAlign='center';x.fillText('사진을 올리거나 샘플을 선택하세요',160,165)}}}
+function setImg(cv){cur=cv;render()}
+
+/* ---------- 동작 ---------- */
+function runAI(){if(!cur)return;if(!$('#groom').checked){toast('미용 후 배 털이 정리된 사진인지 확인해 주세요');return}if(S.aiUsed>=plan().ai){sheet(`<h3>이번 달 AI 분석을 모두 사용했어요</h3><p class="mute">CARE 멤버십(월 4,900원)은 월 15회 분석과 장기 리포트를 제공해요. 건별 분석권(1,000원)도 구매할 수 있어요.</p><button class="btn" data-plan="CARE" data-close>CARE로 업그레이드(데모)</button>`);return}
+ const a=analyze(cur),sc=score(a.area),L=LV[sc.lv];S.aiUsed++;
+ const rec={d:today(),area:a.area,s:sc.s,lv:sc.lv,img:thumb(cur)};const last=S.hist[S.hist.length-1];
+ $('#cv').getContext('2d').drawImage(a.overlay,0,0);
+ $('#res').innerHTML=`<div class="lvl ${sc.lv}"><div style="font-size:20px;font-weight:700">${L[0]}</div><div>${L[1]}</div></div>
+ <div class="card" style="margin-top:10px"><div class="row sp"><b>관찰 점수</b><b>${sc.s}/100</b></div><div class="meter" style="margin:6px 0 10px"><i style="width:${sc.s}%"></i></div>
+ <div class="row" style="gap:8px"><div style="flex:1;text-align:center"><img src="${last.img}" style="width:100%;border-radius:10px" alt="이전 사진"><div class="mute">${last.d} · ${last.area}%</div></div>
+ <div style="flex:1;text-align:center"><img src="${rec.img}" style="width:100%;border-radius:10px" alt="오늘 사진"><div class="mute">오늘 · ${a.area}%</div></div></div>
+ <div style="margin-top:8px"><b>판단 근거</b><ul style="margin:4px 0;padding-left:18px">${sc.why.map(w=>`<li>${esc(w)}</li>`).join('')}</ul></div>
+ <div class="mute">노란 영역: 주변 피부와 색이 다른 부위 · 파란 점선: 추정 종괴 범위</div></div>
+ ${sc.lv!=='ok'?'<button class="btn" data-act="toHos">종양·외과 병원 찾기</button>':''}
+ <div class="disc">시연용 알고리즘(색상 기반 영역 추정 + 개체 정보 가중치)입니다. 실제 서비스는 수의학 라벨로 학습·검증한 멀티모달 AI를 사용할 예정이며, 결과는 진단이 아닙니다.</div>`;
+ S.hist.push(rec);save();$('#pts').textContent=S.points.toLocaleString()+'P'}
+function hosDetail(id){S.sel=id;const h=HOS.find(v=>v.id===id);
+ sheet(`<div class="row sp"><h3>${esc(h.name)}</h3><button class="btn sm ghost" data-close>닫기</button></div>
+ <div class="row wrap" style="gap:6px;margin:8px 0">${h.ad?'<span class="tag ad">광고·제휴</span>':''}${h.tags.map(t=>`<span class="tag">${t}</span>`).join('')}</div>
+ <div class="mute">${h.dist}km · ★ ${h.rate} · ${h.open?'오늘 진료 가능':'오늘 휴진'}</div>
+ <b style="display:block;margin-top:12px">방문 인증 후기</b><div class="list">${h.rv.map(r=>`<div>${esc(r)}</div>`).join('')}</div>
+ <div class="card" style="margin-top:10px"><b>후기 쓰기</b> <span class="mute">+100P</span><input id="rv" placeholder="진료 경험을 남겨주세요" style="margin-top:6px">
+ <label class="row" style="margin-top:8px;font-size:13px"><input type="checkbox" id="rvok"> 영수증으로 방문 인증(데모)</label>
+ <button class="btn" style="margin-top:8px" data-act="review" data-id="${id}">후기 등록</button></div>
+ <button class="btn ghost" ${h.open?'':'disabled'} data-act="book">${h.open?'진료 예약 요청':'오늘 휴진'}</button>`)}
+const RX=[{n:'카프로펜 25mg (소염진통제)',dose:'1정',when:['아침','저녁'],days:7,note:'식후 투여, 구토·설사 시 중단 후 병원 문의'},{n:'아목시실린-클라불란산 (항생제)',dose:'1/2정',when:['아침','저녁'],days:10,note:'증상이 좋아져도 처방 기간을 지켜주세요'}];
+function rxFlow(){const c=document.createElement('canvas');c.width=300;c.height=220;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,300,220);x.fillStyle='#222';x.font='bold 15px sans-serif';x.fillText('처 방 전  ·  서초 24시 종양센터',14,26);x.font='12px sans-serif';
+ ['환자: 초코 (말티즈, 9세, 암)','진단: 유선 종괴 절제술 후','1. Carprofen 25mg  1T  bid  x7d','2. Amox-Clav  1/2T  bid  x10d','재진: 7일 후 실밥 제거','수의사  김OO  (인)'].forEach((t,i)=>x.fillText(t,14,56+i*26));
+ sheet(`<h3>처방전 등록</h3><img src="${c.toDataURL()}" style="width:100%;border-radius:10px;border:1px solid var(--line);margin:10px 0" alt="샘플 처방전">
+ <div class="mute">AI가 정리한 초안 — 원본과 대조해 수정하세요</div>
+ <div class="list">${RX.map((m,i)=>`<div><label class="f">약품명</label><input value="${esc(m.n)}" data-rx="${i}" data-k="n"><div class="row"><div style="flex:1"><label class="f">1회량</label><input value="${esc(m.dose)}" data-rx="${i}" data-k="dose"></div><div style="flex:1"><label class="f">기간(일)</label><input value="${m.days}" data-rx="${i}" data-k="days" type="number"></div></div><div class="mute" style="margin-top:4px">${m.when.join('·')} · ${esc(m.note)}</div></div>`).join('')}</div>
+ <label class="row" style="margin:10px 0;font-size:14px"><input type="checkbox" id="rxok"> 원본 처방전과 대조해 확인했어요</label>
+ <button class="btn" data-act="rxSave">일정 저장 · 재진 알림 설정</button>`)}
+
+let stream=null,facing='environment';
+async function camOpen(){
+ if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){$('#capIn').click();return}
+ try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:facing},width:{ideal:1920},height:{ideal:1080}},audio:false});
+  const v=$('#vid');v.srcObject=stream;await v.play().catch(()=>{});$('#cam').classList.add('on')}
+ catch(err){toast(err&&err.name==='NotAllowedError'?'카메라 권한을 허용해 주세요':'카메라를 열 수 없어 기본 카메라로 전환해요');
+  setTimeout(()=>$('#capIn').click(),err&&err.name==='NotAllowedError'?1500:300)}}
+function camStop(){if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;$('#cam').classList.remove('on')}
+document.addEventListener('click',e=>{const t=e.target.closest('[data-go],[data-act],[data-f],[data-h],[data-plan],[data-buy]');if(!t)return;
+ if(t.dataset.go){tab=t.dataset.go;render();return}
+ if(t.dataset.f){S.filter=S.filter===t.dataset.f?null:t.dataset.f;save();render();return}
+ if(t.dataset.h){hosDetail(+t.dataset.h);return}
+ if(t.dataset.plan){S.plan=t.dataset.plan;save();toast(`${PLANS[S.plan].n} 멤버십 적용(데모)`);render();return}
+ if(t.dataset.buy){const s=SHOP[+t.dataset.buy],pr=Math.round(s.p*(1-plan().cp/100)),use=Math.min(S.points,Math.floor(pr*.1));
+  sheet(`<h3>${esc(s.n)}</h3><div class="list"><div class="row sp"><span>상품가</span><b>${pr.toLocaleString()}원</b></div><div class="row sp"><span>포인트 사용</span><b>-${use.toLocaleString()}P</b></div><div class="row sp"><span>결제 예정</span><b>${(pr-use).toLocaleString()}원</b></div></div>
+  <div class="disc">제휴몰로 이동해 결제합니다. 구매 성사 시 플랫폼에 판매 연계 수수료가 발생해요(데모).</div><button class="btn" data-act="pay" data-use="${use}" data-n="${esc(s.n)}">제휴몰에서 결제(데모)</button>`);return}
+ const a=t.dataset.act;
+ if(a==='sample'){setImg(makeSample(+t.dataset.r,+t.dataset.r||3))}
+ else if(a==='run')runAI();
+ else if(a==='camOpen')camOpen();
+ else if(a==='camClose')camStop();
+ else if(a==='flip'){facing=facing==='environment'?'user':'environment';camStop();camOpen()}
+ else if(a==='shot'){const v=$('#vid'),w=v.videoWidth,h=v.videoHeight;if(!w){toast('카메라 준비 중이에요');return}
+  const vr=v.getBoundingClientRect(),gr=document.querySelector('.cam .guide').getBoundingClientRect(),sc=Math.max(vr.width/w,vr.height/h),ox=(vr.width-w*sc)/2,oy=(vr.height-h*sc)/2;
+  const sx=(gr.left-vr.left-ox)/sc,sy=(gr.top-vr.top-oy)/sc,side=gr.width/sc,c=document.createElement('canvas');c.width=c.height=320;c.getContext('2d').drawImage(v,sx,sy,side,side,0,0,320,320);camStop();setImg(c);toast('촬영 완료 · 미용 후 확인을 체크하고 분석하세요')}
+ else if(a==='toHos'){S.filter='종양';tab='hos';render()}
+ else if(a==='rx')rxFlow();
+ else if(a==='rxSave'){if(!$('#rxok').checked){toast('원본과 대조 확인을 체크해 주세요');return}
+  const m=structuredClone(RX);document.querySelectorAll('[data-rx]').forEach(i=>{m[+i.dataset.rx][i.dataset.k]=i.dataset.k==='days'?+i.value:i.value});
+  S.meds=m;save();$('#sheet').classList.remove('on');toast('복약 일정과 7일 후 재진 알림을 저장했어요');render()}
+ else if(a==='kg'){const v=parseFloat($('#kg').value);if(!(v>0&&v<100)){toast('체중을 kg으로 입력해 주세요');return}
+  if(S.weights.some(w=>w.d===today())){toast('오늘 체중은 이미 기록했어요');return}
+  S.weights.push({d:today(),kg:v});earn('kg',20,20,'체중 기록');render()}
+ else if(a==='review'){const v=$('#rv').value.trim();if(v.length<5){toast('후기를 5자 이상 적어주세요');return}if(!$('#rvok').checked){toast('방문 인증이 필요해요');return}
+  HOS.find(h=>h.id===+t.dataset.id).rv.unshift(v);earn('rv',100,100,'병원 후기');hosDetail(+t.dataset.id);$('#pts').textContent=S.points.toLocaleString()+'P'}
+ else if(a==='book'){$('#sheet').classList.remove('on');toast('예약 요청을 보냈어요(데모)')}
+ else if(a==='pay'){const u=+t.dataset.use;S.points-=u;S.log.unshift({d:today(),t:t.dataset.n+' 구매',p:-u});save();$('#sheet').classList.remove('on');toast('제휴몰 결제 완료(데모)');render()}
+ else if(a==='editPet'){const p=S.pet;sheet(`<h3>반려견 정보</h3><label class="f">이름</label><input id="pn" value="${esc(p.name)}"><label class="f">품종</label><input id="pb" value="${esc(p.breed)}"><label class="f">나이</label><input id="pa" type="number" value="${p.age}">
+  <label class="row" style="margin-top:10px"><input type="checkbox" id="pne" ${p.neut?'checked':''}> 중성화 수술 완료</label><label class="row" style="margin-top:6px"><input type="checkbox" id="pbi" ${p.birth?'checked':''}> 출산 경험 있음</label>
+  <p class="mute">품종·나이·중성화·출산 정보는 AI 선별 시 이미지와 함께 반영돼요.</p><button class="btn" data-act="petSave">저장</button>`)}
+ else if(a==='petSave'){S.pet={name:$('#pn').value||'반려견',breed:$('#pb').value,age:+$('#pa').value||0,neut:$('#pne').checked,birth:$('#pbi').checked};save();$('#sheet').classList.remove('on');render()}
+ else if(a==='reset'){try{localStorage.removeItem('mvp_pet')}catch(e){}location.reload()}
+});
+document.addEventListener('change',e=>{const t=e.target;
+ if(t.id==='groom'){S.groomOk=t.checked;save()}
+ if(t.dataset.file!==undefined&&t.files[0]){const img=new Image();img.onload=()=>{const c=document.createElement('canvas');c.width=c.height=320;const s=Math.min(img.width,img.height);c.getContext('2d').drawImage(img,(img.width-s)/2,(img.height-s)/2,s,s,0,0,320,320);setImg(c)};img.src=URL.createObjectURL(t.files[0])}
+ if(t.dataset.dose&&t.checked){const d=S.dose[today()]=S.dose[today()]||{};if(earn('dose',10,30,'복약 기록')){d[t.dataset.dose]=1;save()}else t.checked=false;render()}});
+document.addEventListener('input',e=>{if(e.target.id==='q'){const q=e.target.value.trim();const f=['종양','외과','피부','검진'].find(t=>q.includes(t));if(f&&f!==S.filter){S.filter=f;save();render();const i=$('#q');i.value=q;i.focus()}}});
+render();
+}
+</script>
+</body>
+</html>
