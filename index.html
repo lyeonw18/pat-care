@@ -4,6 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>반려동물 건강관리 MVP</title>
+<meta name="description" content="유선 부위 촬영, AI 변화 선별, 병원 연결, 치료 후 관리, 기록 리워드까지 눌러볼 수 있는 데모입니다.">
+<meta property="og:title" content="반려동물 건강관리 MVP">
+<meta property="og:description" content="유선 부위 촬영, AI 변화 선별, 병원 연결, 치료 후 관리, 기록 리워드까지 눌러볼 수 있는 데모입니다.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://lyeonw18.github.io/pat-care/">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -201,9 +206,9 @@ V.home=()=>{const p=S.pet,l=aiHist().slice(-1)[0],d=S.dose[today()]||{},di=doseI
    <div class="row sp"><div><b style="font-weight:500">복약 체크</b><div class="mute">${di.length?`오늘 ${done}/${di.length} 완료 · 기록당 +10P`:'등록된 처방이 없어요'}</div></div><button class="btn sm ghost" data-go="rec">${di.length?'체크':'처방 등록'}</button></div>
    <div class="row sp"><div><b style="font-weight:500">미용했나요?</b><div class="mute">미용 직후가 유선 촬영 타이밍 · ${groomTxt()}</div></div><button class="btn sm" data-act="goShoot">촬영</button></div>
   </div></div>
- ${l?`<div class="lvl ${l.lv}"><div style="font-size:13px;opacity:.9">최근 AI 선별 · ${l.d}</div><div style="font-size:20px;font-weight:700">${LV[l.lv][0]}</div><div style="font-size:14px">${LV[l.lv][1]}</div></div>`:'<div class="card mute">아직 AI 선별 기록이 없어요.</div>'}
- <div class="card" style="margin-top:12px"><div class="row sp"><b>유선 부위 변화 추이</b><span class="mute">이상 의심 영역 %</span></div>${spark()}
- <div class="thumbs">${S.hist.map(h=>`<div><img src="${h.img}" alt="${h.d} 촬영"><div>${h.d.slice(5)}</div><div class="mute">${h.ai?h.area+'%':'기록만'}</div></div>`).join('')}</div></div>
+ ${S.plan==='FREE'?`<div class="card"><b>AI 선별은 CARE부터 볼 수 있어요</b><div class="mute" style="margin:4px 0 10px">FREE에서는 사진을 기록하고 열람할 수 있어요. CARE(월 4,900원)부터 AI가 유선 부위 변화를 선별하고 추이를 보여드려요.</div><button class="btn sm" data-go="my">멤버십 보기</button></div>`:l?`<div class="lvl ${l.lv}"><div style="font-size:13px;opacity:.9">최근 AI 선별 · ${l.d}</div><div style="font-size:20px;font-weight:700">${LV[l.lv][0]}</div><div style="font-size:14px">${LV[l.lv][1]}</div></div>`:'<div class="card mute">아직 AI 선별 기록이 없어요.</div>'}
+ <div class="card" style="margin-top:12px">${S.plan==='FREE'?'<b>유선 사진 기록</b>':`<div class="row sp"><b>유선 부위 변화 추이</b><span class="mute">이상 의심 영역 %</span></div>${spark()}`}
+ <div class="thumbs">${S.hist.map(h=>`<div><img src="${h.img}" alt="${h.d} 촬영"><div>${h.d.slice(5)}</div><div class="mute">${h.ai&&S.plan!=='FREE'?h.area+'%':'사진'}</div></div>`).join('')}</div></div>
  <div class="disc">이 앱은 수의사의 진단을 대신하지 않는 건강관리 보조 서비스입니다.</div>`};
 V.hos=()=>`<input placeholder="병원 이름, 진료 분야 검색 (예: 치과, 슬개골)" id="q" value="${esc(S.q||'')}" aria-label="병원 검색"><div id="hosBody">${hosBody()}</div>`;
 function hosBody(){const f=S.filter,q=(S.q||'').trim();
@@ -235,13 +240,12 @@ function recWrite(){const m=S.meds,d=S.dose[today()]||{},P=plan(),used=aiUsed(),
  ${m.length?`<div class="card"><b>오늘 복약 체크</b> <span class="mute">기록 +10P (일 30P 한도)</span><div class="list">${doseItems().map(x=>`<div class="row sp"><span>${x.t} · ${esc(x.n)}</span><input type="checkbox" data-dose="${x.k}" ${d[x.k]?'checked disabled':''} aria-label="${x.t} ${esc(x.n)} 복약 기록"></div>`).join('')}</div></div>`:''}
  <div class="card"><b>체중 기록</b> <span class="mute">+20P (일 1회)</span><div class="row" style="margin-top:8px"><input id="kg" type="number" step="0.1" placeholder="kg" inputmode="decimal" aria-label="체중"><button class="btn sm" data-act="kg" data-src="kg">기록</button></div></div>
  <div class="disc">AI는 복용량을 임의로 바꾸지 않습니다. 처방·약물 정보는 수의사의 안내가 우선이며, 포인트는 '기록'에 대한 보상입니다.</div>`}
-function recView(){const v=S.view,ev=[];
- if(v==='전체'||v==='사진')S.hist.forEach((h,i)=>ev.push({d:h.d,k:'사진',html:`<img src="${h.img}" alt="${h.d} 유선 사진" data-photo="${i}"><div><b>유선 사진</b> ${h.ai?`<span class="tag">${LV[h.lv][0]}</span>`:''}<div class="mute">${h.ai?`AI 선별 · 이상 의심 영역 ${h.area}% · 점수 ${h.s}`:'사진 기록(AI 분석 없음)'}</div></div>`}));
- if(v==='전체'||v==='미용')S.grooms.forEach(g=>ev.push({d:g.d,k:'미용',html:`<div class="ico">미용</div><div><b>${esc(g.t)}</b><div class="mute">다음 촬영 타이밍</div></div>`}));
+function recView(){if(!['전체','사진','복약','체중'].includes(S.view))S.view='전체';const v=S.view,ev=[];
+ if(v==='전체'||v==='사진')S.hist.forEach((h,i)=>ev.push({d:h.d,k:'사진',html:`<img src="${h.img}" alt="${h.d} 유선 사진" data-photo="${i}"><div><b>유선 사진</b> ${h.ai&&S.plan!=='FREE'?`<span class="tag">${LV[h.lv][0]}</span>`:''}<div class="mute">${h.ai&&S.plan!=='FREE'?`AI 선별 · 이상 의심 영역 ${h.area}% · 점수 ${h.s}`:'사진 기록'}</div></div>`}));
  if(v==='전체'||v==='체중')S.weights.forEach(w=>ev.push({d:w.d,k:'체중',html:`<div class="ico">${w.kg}kg</div><div><b>체중 ${w.kg}kg</b></div>`}));
  if(v==='전체'||v==='복약')S.doseLog.forEach(x=>ev.push({d:x.d,k:'복약',html:`<div class="ico">복약</div><div><b>${esc(x.t)}</b><div class="mute">${esc(x.n)}</div></div>`}));
  ev.sort((a,b)=>a.d<b.d?1:-1);let lastD='';
- return`<div class="seg">${['전체','사진','복약','체중','미용'].map(t=>`<button class="chip" aria-pressed="${v===t}" data-view="${t}">${t}</button>`).join('')}</div>
+ return`<div class="seg">${['전체','사진','복약','체중'].map(t=>`<button class="chip" aria-pressed="${v===t}" data-view="${t}">${t}</button>`).join('')}</div>
  <div class="mute">모든 멤버십에서 기록한 사진과 정보를 전부 볼 수 있어요.</div>
  ${ev.map(e=>{const h=e.d!==lastD?`<div class="sec">${e.d}</div>`:'';lastD=e.d;return h+`<div class="tl">${e.html}</div>`}).join('')||'<div class="card mute">기록이 없어요.</div>'}`}
 V.store=()=>{const cp=plan().cp,c=S.cat,list=SHOP.map((s,i)=>({...s,i})).filter(s=>c==='전체'||s.c===c);
@@ -325,7 +329,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-go],[data-
  if(D.cat){S.cat=D.cat;save();keep();return}
  if(D.f){S.filter=D.f==='전체'||S.filter===D.f?null:D.f;save();keep();return}
  if(D.h){hosDetail(+D.h);return}
- if(D.photo){const h=S.hist[+D.photo];sheet(`<div class="row sp"><h3>${h.d} 유선 사진</h3><button class="btn sm ghost" data-close>닫기</button></div><img src="${h.img}" style="width:100%;border-radius:14px;margin:10px 0" alt="유선 사진"><div class="mute">${h.ai?`${LV[h.lv][0]} · 이상 의심 영역 ${h.area}% · 점수 ${h.s}`:'사진 기록(AI 분석 없음)'}</div>`);return}
+ if(D.photo){const h=S.hist[+D.photo];sheet(`<div class="row sp"><h3>${h.d} 유선 사진</h3><button class="btn sm ghost" data-close>닫기</button></div><img src="${h.img}" style="width:100%;border-radius:14px;margin:10px 0" alt="유선 사진"><div class="mute">${h.ai&&S.plan!=='FREE'?`${LV[h.lv][0]} · 이상 의심 영역 ${h.area}% · 점수 ${h.s}`:'사진 기록'}</div>`);return}
  if(D.plan){S.plan=D.plan;save();toast(`${PLANS[S.plan].n} 멤버십 적용(데모)`);keep();return}
  if(D.buy){const s=SHOP[+D.buy],pr=Math.round(s.p*(1-plan().cp/100)),use=Math.min(S.points,Math.floor(pr*.1));
   sheet(`<h3>${esc(s.n)}</h3><div class="list"><div class="row sp"><span>상품가${plan().cp?` (쿠폰 ${plan().cp}%)`:''}</span><b>${pr.toLocaleString()}원</b></div><div class="row sp"><span>포인트 사용</span><b>-${use.toLocaleString()}P</b></div><div class="row sp"><span>결제 예정</span><b>${(pr-use).toLocaleString()}원</b></div></div>
